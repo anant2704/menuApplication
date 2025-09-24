@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paucek and Lage Restaurant - Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #1a1a1a;
+            color: #f1f1f1;
+        }
+        /* Sweet & Sour Theme Colors */
+        .theme-sweet { color: #FB923C; } /* Orange-300 */
+        .theme-sour { color: #FACC15; } /* Yellow-400 */
+        .bg-sweet { background-color: #F97316; } /* Orange-500 */
+        .bg-sour { background-color: #FBBF24; } /* Yellow-400 */
+        .border-sweet { border-color: #F97316; }
+        .shadow-sweet { box-shadow: 0 0 15px rgba(249, 115, 22, 0.5); }
+
+        .menu-item, .cart-item, .modal-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .menu-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #2c2c2c; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #F97316; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #FB923C; }
+        
+        .number-input button {
+            transition: background-color 0.2s;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Guest Count Modal -->
+    <div id="guest-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50">
+        <div class="modal-card bg-[#2c2c2c] p-8 rounded-2xl shadow-lg w-full max-w-sm text-center border border-gray-700 shadow-sweet">
+            <h2 class="text-2xl font-bold mb-2">Welcome!</h2>
+            <p class="text-gray-400 mb-6">How many are dining today?</p>
+            
+            <div class="space-y-6">
+                <!-- Adults Counter -->
+                <div>
+                    <label class="block font-semibold mb-2 text-lg">Adults</label>
+                    <div class="flex items-center justify-center">
+                        <button data-target="adults-count" data-action="decrement" class="number-btn bg-gray-700 text-white font-bold rounded-full w-10 h-10 text-2xl hover:bg-gray-600">-</button>
+                        <input id="adults-count" type="text" value="1" readonly class="mx-4 w-16 bg-transparent text-center text-2xl font-bold">
+                        <button data-target="adults-count" data-action="increment" class="number-btn bg-gray-700 text-white font-bold rounded-full w-10 h-10 text-2xl hover:bg-gray-600">+</button>
+                    </div>
+                </div>
+                <!-- Children Counter -->
+                <div>
+                    <label class="block font-semibold mb-2 text-lg">Children</label>
+                    <div class="flex items-center justify-center">
+                        <button data-target="children-count" data-action="decrement" class="number-btn bg-gray-700 text-white font-bold rounded-full w-10 h-10 text-2xl hover:bg-gray-600">-</button>
+                        <input id="children-count" type="text" value="0" readonly class="mx-4 w-16 bg-transparent text-center text-2xl font-bold">
+                        <button data-target="children-count" data-action="increment" class="number-btn bg-gray-700 text-white font-bold rounded-full w-10 h-10 text-2xl hover:bg-gray-600">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="continue-to-menu-btn" class="w-full bg-sweet text-white font-bold py-3 rounded-lg mt-8 hover:bg-orange-600 transition-colors text-lg">
+                View Menu
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App Container (Initially Hidden) -->
+    <div id="app" class="container mx-auto max-w-lg p-4 hidden">
+
+        <header class="text-center my-6">
+            <h1 class="text-4xl font-bold theme-sweet">Paucek and Lage</h1>
+            <p class="text-gray-400 mt-1">Digital Menu</p>
+        </header>
+
+        <!-- Menu Section -->
+        <main id="menu-view">
+            <div id="menu-items-container" class="space-y-4">
+                <!-- Menu items injected here -->
+            </div>
+        </main>
+        
+        <!-- Order Summary Section -->
+        <div id="order-summary-view" class="hidden">
+            <div class="bg-[#2c2c2c] p-6 rounded-lg shadow-lg border border-gray-700">
+                <h2 class="text-2xl font-bold mb-4 border-b border-gray-600 pb-2">Your Order</h2>
+                <div id="cart-items-container" class="space-y-3 mb-4 max-h-60 overflow-y-auto custom-scrollbar pr-2">
+                    <!-- Cart items injected here -->
+                </div>
+                <div class="border-t border-gray-600 pt-4">
+                    <div class="flex justify-between items-center font-bold text-lg">
+                        <span>Total:</span>
+                        <span id="total-price">$0.00</span>
+                    </div>
+                </div>
+                <button id="confirm-order-btn" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg mt-6 hover:bg-green-600 transition-colors">
+                    Confirm Order
+                </button>
+                 <button id="back-to-menu-btn" class="w-full bg-gray-700 text-gray-200 font-bold py-3 rounded-lg mt-2 hover:bg-gray-600 transition-colors">
+                    Back to Menu
+                </button>
+            </div>
+        </div>
+
+        <!-- Order Confirmation -->
+        <div id="confirmation-view" class="hidden text-center">
+             <div class="bg-[#2c2c2c] p-8 rounded-lg shadow-lg border border-gray-700">
+                <svg class="w-16 h-16 mx-auto text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h2 class="text-2xl font-bold mt-4">Order Placed!</h2>
+                <p class="text-gray-400 mt-2">Your order number is <span id="order-number" class="font-bold theme-sour"></span>.</p>
+                <p class="text-gray-500 mt-1">Please show this screen at the counter.</p>
+                <button onclick="window.location.reload()" class="w-full bg-sweet text-white font-bold py-3 rounded-lg mt-6 hover:bg-orange-600 transition-colors">
+                    Start New Order
+                </button>
+            </div>
+        </div>
+
+        <!-- Floating Cart Button -->
+        <div id="cart-button-container" class="fixed bottom-6 right-6">
+             <button id="view-order-btn" class="bg-sweet text-white rounded-full p-4 shadow-lg hover:bg-orange-600 transition-transform hover:scale-110 shadow-sweet">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center">0</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATA: From your menu image ---
+            const menuItems = [
+                { id: 1, name: 'Cheeseburger', category: 'Main Course', price: 34.00, description: 'Classic beef cheeseburger.' },
+                { id: 2, name: 'Cheese sandwich', category: 'Main Course', price: 22.00, description: 'Grilled to perfection.' },
+                { id: 3, name: 'Chicken burgers', category: 'Main Course', price: 23.00, description: 'Crispy fried chicken burger.' },
+                { id: 4, name: 'Spicy chicken', category: 'Main Course', price: 33.00, description: 'Tender chicken with a kick.' },
+                { id: 5, name: 'Hot dog', category: 'Main Course', price: 24.00, description: 'All-American classic hot dog.' },
+                { id: 6, name: 'Fruit Salad', category: 'Appetizers', price: 13.00, description: 'A mix of fresh, seasonal fruits.' },
+                { id: 7, name: 'Cocktails', category: 'Appetizers', price: 12.00, description: 'Refreshing house cocktails.' },
+                { id: 8, name: 'Nuggets', category: 'Appetizers', price: 14.00, description: 'Crispy chicken nuggets.' },
+                { id: 9, name: 'Sandwich', category: 'Appetizers', price: 13.00, description: 'Club sandwich with all the fixings.' },
+                { id: 10, name: 'French Fries', category: 'Appetizers', price: 15.00, description: 'Golden, crispy fries.' },
+                { id: 11, name: 'Milk Shake', category: 'Beverages', price: 3.00, description: 'Creamy and delicious.' },
+                { id: 12, name: 'Iced Tea', category: 'Beverages', price: 2.00, description: 'Freshly brewed iced tea.' },
+                { id: 13, name: 'Orange Juice', category: 'Beverages', price: 4.00, description: 'Freshly squeezed orange juice.' },
+                { id: 14, name: 'Lemon Tea', category: 'Beverages', price: 3.00, description: 'Zesty and refreshing.' },
+                { id: 15, name: 'Coffee', category: 'Beverages', price: 5.00, description: 'Rich, aromatic coffee.' }
+            ];
+
+            let cart = [];
+
+            // --- DOM ELEMENTS ---
+            const guestModal = document.getElementById('guest-modal');
+            const appContainer = document.getElementById('app');
+            const continueToMenuBtn = document.getElementById('continue-to-menu-btn');
+            const menuContainer = document.getElementById('menu-items-container');
+            const cartContainer = document.getElementById('cart-items-container');
+            const cartCount = document.getElementById('cart-count');
+            const totalPriceEl = document.getElementById('total-price');
+            const viewOrderBtn = document.getElementById('view-order-btn');
+            const cartButtonContainer = document.getElementById('cart-button-container');
+            const menuView = document.getElementById('menu-view');
+            const orderSummaryView = document.getElementById('order-summary-view');
+            const confirmationView = document.getElementById('confirmation-view');
+            const backToMenuBtn = document.getElementById('back-to-menu-btn');
+            const confirmOrderBtn = document.getElementById('confirm-order-btn');
+
+            // --- GUEST MODAL LOGIC ---
+            guestModal.addEventListener('click', (e) => {
+                if(e.target.classList.contains('number-btn')) {
+                    const action = e.target.dataset.action;
+                    const targetId = e.target.dataset.target;
+                    const input = document.getElementById(targetId);
+                    let currentValue = parseInt(input.value);
+                    if (action === 'increment') {
+                        input.value = currentValue + 1;
+                    } else if (action === 'decrement' && currentValue > 0) {
+                         if (targetId === 'adults-count' && currentValue > 1) {
+                             input.value = currentValue - 1;
+                         } else if (targetId === 'children-count' && currentValue > 0) {
+                             input.value = currentValue - 1;
+                         }
+                    }
+                }
+            });
+
+            continueToMenuBtn.addEventListener('click', () => {
+                guestModal.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+            });
+
+            // --- RENDER FUNCTIONS ---
+            const renderMenu = () => {
+                const categories = menuItems.reduce((acc, item) => {
+                    if (!acc[item.category]) acc[item.category] = [];
+                    acc[item.category].push(item);
+                    return acc;
+                }, {});
+
+                menuContainer.innerHTML = '';
+                for (const category in categories) {
+                    const categoryHeader = document.createElement('h2');
+                    categoryHeader.className = 'text-2xl font-bold mt-6 mb-2 border-b-2 border-sweet pb-1 theme-sour';
+                    categoryHeader.textContent = category;
+                    menuContainer.appendChild(categoryHeader);
+                    
+                    categories[category].forEach(item => {
+                        const itemEl = document.createElement('div');
+                        itemEl.className = 'menu-item bg-[#2c2c2c] p-4 rounded-lg shadow-md flex justify-between items-center border border-gray-700';
+                        itemEl.innerHTML = `
+                            <div>
+                                <h3 class="font-bold text-lg">${item.name}</h3>
+                                <p class="text-gray-400 text-sm">${item.description}</p>
+                                <p class="font-semibold mt-2 theme-sour">$${item.price.toFixed(2)}</p>
+                            </div>
+                            <button data-id="${item.id}" class="add-to-cart-btn bg-sweet text-white font-bold py-2 px-4 rounded-lg hover:bg-orange-600 transition-colors">
+                                Add
+                            </button>
+                        `;
+                        menuContainer.appendChild(itemEl);
+                    });
+                }
+            };
+
+            const renderCart = () => {
+                cartContainer.innerHTML = '';
+                if (cart.length === 0) {
+                    cartContainer.innerHTML = '<p class="text-gray-400">Your order is empty.</p>';
+                    confirmOrderBtn.disabled = true;
+                    confirmOrderBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    confirmOrderBtn.disabled = false;
+                    confirmOrderBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                    const itemCounts = cart.reduce((acc, item) => {
+                        acc[item.id] = (acc[item.id] || 0) + 1;
+                        return acc;
+                    }, {});
+
+                    Object.keys(itemCounts).forEach(id => {
+                        const item = menuItems.find(m => m.id == id);
+                        const count = itemCounts[id];
+                        const cartItemEl = document.createElement('div');
+                        cartItemEl.className = 'cart-item flex justify-between items-center';
+                        cartItemEl.innerHTML = `
+                            <div>
+                                <p class="font-bold">${item.name} <span class="text-sm font-normal text-gray-500">x ${count}</span></p>
+                                <p class="text-sm theme-sour">$${(item.price * count).toFixed(2)}</p>
+                            </div>
+                            <div>
+                                <button data-id="${item.id}" class="remove-one-btn bg-gray-700 text-gray-200 px-2 py-1 rounded-md hover:bg-gray-600">-</button>
+                                <button data-id="${item.id}" class="add-one-btn bg-gray-700 text-gray-200 px-2 py-1 rounded-md hover:bg-gray-600">+</button>
+                            </div>
+                        `;
+                        cartContainer.appendChild(cartItemEl);
+                    });
+                }
+
+                const total = cart.reduce((sum, item) => sum + item.price, 0);
+                totalPriceEl.textContent = `$${total.toFixed(2)}`;
+                cartCount.textContent = cart.length;
+                cartButtonContainer.style.display = cart.length > 0 && menuView.offsetParent !== null ? 'block' : 'none';
+            };
+
+            // --- EVENT HANDLERS ---
+            menuContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('add-to-cart-btn')) {
+                    const itemToAdd = menuItems.find(item => item.id == e.target.dataset.id);
+                    cart.push(itemToAdd);
+                    renderCart();
+                }
+            });
+
+            cartContainer.addEventListener('click', (e) => {
+                const id = e.target.dataset.id;
+                if (e.target.classList.contains('add-one-btn')) {
+                     cart.push(menuItems.find(item => item.id == id));
+                } else if (e.target.classList.contains('remove-one-btn')) {
+                    const itemIndex = cart.findIndex(item => item.id == id);
+                    if(itemIndex > -1) cart.splice(itemIndex, 1);
+                }
+                renderCart();
+            });
+
+            const showView = (viewToShow) => {
+                [menuView, orderSummaryView, confirmationView].forEach(view => view.classList.add('hidden'));
+                viewToShow.classList.remove('hidden');
+                renderCart(); // to update cart button visibility
+            }
+
+            viewOrderBtn.addEventListener('click', () => showView(orderSummaryView));
+            backToMenuBtn.addEventListener('click', () => showView(menuView));
+            confirmOrderBtn.addEventListener('click', () => {
+                document.getElementById('order-number').textContent = Math.floor(100 + Math.random() * 900);
+                showView(confirmationView);
+                cart = [];
+            });
+
+            // --- INITIALIZATION ---
+            renderMenu();
+            renderCart();
+        });
+    </script>
+</body>
+</html>
+
